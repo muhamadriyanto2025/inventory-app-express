@@ -6,51 +6,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard - Inventory System</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f5f7fb; font-family: 'Segoe UI', sans-serif; }
+    .navbar { background: linear-gradient(135deg, #0f172a, #2563eb); }
+    .card { border: 0; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,.08); }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6); border: none; }
+  </style>
 </head>
-<body class="bg-light">
-
-  <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark">
     <div class="container">
       <a class="navbar-brand fw-bold" href="/dashboard">📦 Inventory App</a>
       <div class="d-flex align-items-center">
         <span class="text-white me-3">Halo, <strong><%= user.username %></strong></span>
-        <a href="/logout" class="btn btn-outline-danger btn-sm">Logout</a>
+        <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
       </div>
     </div>
   </nav>
 
-  <!-- Content -->
   <div class="container my-4">
-    
-    <!-- Action Bar & Search -->
-    <div class="row mb-3 align-items-center">
-      <div class="col-md-6 mb-2 mb-md-0">
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-          + Tambah Barang
-        </button>
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="card p-3">
+          <h4 class="fw-bold mb-1">Dashboard Inventory</h4>
+          <p class="text-muted mb-0">Kelola stok, produk, dan mutasi barang dengan mudah.</p>
+        </div>
       </div>
       <div class="col-md-6">
-        <form action="/dashboard" method="GET" class="d-flex">
-          <!-- Atribut name="search" WAJIB ada dan harus huruf kecil -->
-  <input 
-    type="text" 
-    name="search" 
-    class="form-control me-2" 
-    placeholder="Cari kode SKU / nama barang..." 
-    value="<%= search %>"
-  >
-  <button type="submit" class="btn btn-secondary">Cari</button>
+        <div class="card p-3 d-flex justify-content-between align-items-center flex-row">
+          <div>
+            <div class="text-muted small">Total Produk</div>
+            <div class="fs-3 fw-bold"><%= products.length %></div>
+          </div>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">+ Tambah Barang</button>
+        </div>
+      </div>
+    </div>
 
-  <!-- Tombol Reset jika sedang melakukan pencarian -->
-  <% if (search) { %>
-    <a href="/dashboard" class="btn btn-outline-secondary ms-2">Reset</a>
-  <% } %>
+    <div class="row mb-3 align-items-center">
+      <div class="col-md-6"></div>
+      <div class="col-md-6">
+        <form action="/dashboard" method="GET" class="d-flex">
+          <input type="text" name="search" class="form-control me-2" placeholder="Cari kode SKU / nama barang..." value="<%= search %>">
+          <button type="submit" class="btn btn-secondary">Cari</button>
+          <% if (search) { %>
+            <a href="/dashboard" class="btn btn-outline-secondary ms-2">Reset</a>
+          <% } %>
         </form>
       </div>
     </div>
 
-    <!-- Table Product -->
     <div class="card shadow-sm border-0">
       <div class="card-body p-0">
         <div class="table-responsive">
@@ -62,7 +67,7 @@
                 <th>Kategori</th>
                 <th>Harga</th>
                 <th>Stok</th>
-                <th class="text-center">Aksi Mutasi Stok</th>
+                <th class="text-center">Mutasi Stok</th>
                 <th class="text-center">Hapus</th>
               </tr>
             </thead>
@@ -86,8 +91,6 @@
                       <span class="badge bg-success"><%= p.stock %></span>
                     <% } %>
                   </td>
-                  
-                  <!-- Form Mutasi Stok -->
                   <td class="text-center">
                     <form action="/products/update-stock/<%= p.id %>" method="POST" class="d-inline-flex gap-1">
                       <input type="number" name="amount" class="form-control form-control-sm" style="width: 70px;" value="1" min="1" required>
@@ -95,8 +98,6 @@
                       <button type="submit" name="action" value="subtract" class="btn btn-sm btn-outline-warning">- Keluar</button>
                     </form>
                   </td>
-
-                  <!-- Form Delete -->
                   <td class="text-center">
                     <form action="/products/delete/<%= p.id %>" method="POST" onsubmit="return confirm('Yakin ingin menghapus barang ini?')">
                       <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
@@ -111,7 +112,6 @@
     </div>
   </div>
 
-  <!-- Modal Tambah Barang -->
   <div class="modal fade" id="addModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -151,11 +151,9 @@
     </div>
   </div>
 
-  
-
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <footer class="bg-dark text-white text-center py-3 mt-5">
-    &copy; Dibuat oleh Muhamad Riyanto 2026 bulan juli Inventory System. All rights reserved.
+    &copy; Dibuat oleh Muhamad Riyanto 2026. Inventory System.
   </footer>
 </body>
 </html>

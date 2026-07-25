@@ -65,12 +65,16 @@ app.get("/seed-admin", async (req, res) => {
   }
 });
 
-// Redirect root ke dashboard
+// Landing page / home
 app.get("/", (req, res) => {
     if (req.session && req.session.user) {
         return res.redirect("/dashboard");
     }
-    return res.redirect("/login");
+    return res.render("home");
+});
+
+app.get("/about", (req, res) => {
+    res.render("about");
 });
 
 // fungsi seed untuk membuat user admin default jika belum ada
