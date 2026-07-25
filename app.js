@@ -2,6 +2,7 @@ const express = require("express");
 const session = require("express-session");
 const path = require("path");
 const dotenv = require("dotenv");
+const bcrypt = require("bcrypt");
 const db = require("./config/db");
 
 const authRoutes = require("./routes/auth");
@@ -25,7 +26,7 @@ app.set("views", path.join(__dirname, "views"));
 // Set up session 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET,
+    secret: process.env.SESSION_SECRET || "inventory-secret",
     resave: false,
     saveUninitialized: false,
   })
@@ -40,6 +41,24 @@ app.get("/dashboard", isAuth, (req, res) => {
   res.send(`<h1>Selamat Datang di Dashboard, ${req.session.user.username}!</h1><a href="/logout">Logout</a>`);
 });
 
+app.get("/health", async (req, res) => {
+  try {
+    const [rows] = await db.query("SELECT 1 AS ok");
+    res.json({ status: "ok", db: rows[0].ok === 1 });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+});
+
+app.get("/seed-admin", async (req, res) => {
+  try {
+    await initAutoSeed();
+    res.json({ success: true, message: "Admin account checked/created" });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Redirect root ke dashboard
 app.get("/", (req, res) => {
     res.redirect("/dashboard");
@@ -47,17 +66,15 @@ app.get("/", (req, res) => {
 
 // fungsi seed untuk membuat user admin default jika belum ada
 async function initAutoSeed() {
-    try {
-        // buat tabel users jika belum ada
-        await db.query(`
-            CREATE TABLE IF NOT EXISTS users (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                username VARCHAR(50) NOT NULL UNIQUE,
-                password VARCHAR(255) NOT NULL
-            )
-        `);
-        // buat tabel products jika belum ada
-        // 2. Buat tabel products jika belum ada
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(50) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL
+      )
+    `);
+
     await db.query(`
       CREATE TABLE IF NOT EXISTS products (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -69,23 +86,27 @@ async function initAutoSeed() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    // 3. Cek apakah user admin sudah ada
+
     const [rows] = await db.query('SELECT * FROM users WHERE username = ?', ['admin']);
-    
+    const password = process.env.DEFAULT_ADMIN_PASSWORD || 'password123';
+
     if (rows.length === 0) {
-      const hashedPassword = await bcrypt.hash('password123', 10);
+      const hashedPassword = await bcrypt.hash(password, 10);
       await db.query('INSERT INTO users (username, password) VALUES (?, ?)', ['admin', hashedPassword]);
       console.log('✅ Auto-seed: Akun Admin BERHASIL dibuat!');
     } else {
       console.log('ℹ️ Auto-seed: Akun Admin sudah siap.');
     }
+
+    return { created: rows.length === 0 };
   } catch (err) {
     console.error('❌ Auto-seed gagal:', err);
+    throw err;
   }
 }
-
 
 // Start the server
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
+  initAutoSeed().catch((err) => console.error(err));
 });
