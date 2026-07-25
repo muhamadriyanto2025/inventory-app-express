@@ -16,19 +16,19 @@ router.post('/login', async (req, res) => {
         if (users.length === 0) {
             return res.render('login', { error: 'Username atau password salah' });
         }
+
         const user = users[0];
         const isMatch = await bcrypt.compare(password, user.password);
 
-        if(!isMatch) {
+        if (!isMatch) {
             return res.render('login', { error: 'Username atau password salah' });
         }
-        
-        // Simpan informasi user ke session
+
         req.session.user = { id: user.id, username: user.username };
-        res.redirect('/dashboard');   
-    }catch (err) {
-        console.error(err);
-        res.render('login', { error: 'Terjadi kesalahan pada sistem' });
+        return res.redirect('/dashboard');
+    } catch (err) {
+        console.error('LOGIN_ERROR', err);
+        return res.render('login', { error: 'Terjadi kesalahan pada sistem. Coba cek koneksi database atau akun admin.' });
     }
 });
 
