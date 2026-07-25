@@ -2,7 +2,7 @@ const express = require("express");
 const session = require("express-session");
 const path = require("path");
 const dotenv = require("dotenv");
-const pool = require("./config/db");
+const db = require("./config/db");
 
 const authRoutes = require("./routes/auth");
 const isAuth = require("./routes/authMiddleware");
@@ -44,6 +44,46 @@ app.get("/dashboard", isAuth, (req, res) => {
 app.get("/", (req, res) => {
     res.redirect("/dashboard");
 });
+
+// fungsi seed untuk membuat user admin default jika belum ada
+async function initAutoSeed() {
+    try {
+        // buat tabel users jika belum ada
+        await db.query(`
+            CREATE TABLE IF NOT EXISTS users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(50) NOT NULL UNIQUE,
+                password VARCHAR(255) NOT NULL
+            )
+        `);
+        // buat tabel products jika belum ada
+        // 2. Buat tabel products jika belum ada
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS products (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        sku_code VARCHAR(20) NOT NULL UNIQUE,
+        name VARCHAR(100) NOT NULL,
+        category VARCHAR(50) NOT NULL,
+        stock INT NOT NULL DEFAULT 0,
+        price DECIMAL(10,2) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    // 3. Cek apakah user admin sudah ada
+    const [rows] = await db.query('SELECT * FROM users WHERE username = ?', ['admin']);
+    
+    if (rows.length === 0) {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      await db.query('INSERT INTO users (username, password) VALUES (?, ?)', ['admin', hashedPassword]);
+      console.log('✅ Auto-seed: Akun Admin BERHASIL dibuat!');
+    } else {
+      console.log('ℹ️ Auto-seed: Akun Admin sudah siap.');
+    }
+  } catch (err) {
+    console.error('❌ Auto-seed gagal:', err);
+  }
+}
+
 
 // Start the server
 app.listen(PORT, () => {
