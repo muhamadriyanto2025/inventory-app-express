@@ -149,8 +149,22 @@ async function initAutoSeed() {
   }
 }
 
-// Start the server
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-  initAutoSeed().catch((err) => console.error(err));
-});
+
+// Agar tetap bisa dijalankan di localhost dan Vercel
+if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL && !process.env.RENDER) {
+  app.listen(PORT, () => {
+    console.log(`Server berjalan di port ${PORT}`);
+    initAutoSeed().catch((err) => console.error(err));
+  });
+} else {
+  // Untuk Vercel/Render: start dengan listener yang normal
+  if (!module.parent) {
+    app.listen(PORT, () => {
+      console.log(`Server is running on http://localhost:${PORT}`);
+      initAutoSeed().catch((err) => console.error(err));
+    });
+  }
+}
+
+// WAJIB ADA untuk Vercel:
+module.exports = app;
