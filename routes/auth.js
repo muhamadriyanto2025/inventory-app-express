@@ -25,7 +25,9 @@ router.post('/login', async (req, res) => {
         }
 
         req.session.user = { id: user.id, username: user.username };
-        return res.redirect('/dashboard');
+        req.session.save(() => {
+            return res.redirect('/dashboard');
+        });
     } catch (err) {
         console.error('LOGIN_ERROR', err);
         return res.render('login', { error: 'Terjadi kesalahan pada sistem. Coba cek koneksi database atau akun admin.' });

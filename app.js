@@ -45,6 +45,7 @@ app.use(
       secure: isProduction,
       httpOnly: true,
       sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000,
     },
   })
 );
@@ -54,8 +55,18 @@ app.use("/", authRoutes);
 app.use('/', dashboardRoutes);
 
 // Route untuk dashboard (hanya bisa diakses jika sudah login)
-app.get("/dashboard", isAuth, (req, res) => {
-  res.send(`<h1>Selamat Datang di Dashboard, ${req.session.user.username}!</h1><a href="/logout">Logout</a>`);
+app.get("/dashboard", isAuth, async (req, res) => {
+  if (!isDbConfigured) {
+    return res.status(503).send('Database belum terkonfigurasi pada Render. Isi variabel environment DB terlebih dahulu.');
+  }
+
+  try {
+    const [products] = await db.query("SELECT COUNT(*) AS total FROM products");
+    return res.send(`<h1>Selamat Datang di Dashboard, ${req.session.user.username}!</h1><p>Total produk: ${products[0].total}</p><a href="/logout">Logout</a>`);
+  } catch (err) {
+    console.error('DASHBOARD_ERROR', err);
+    return res.status(500).send('Terjadi kesalahan saat memuat dashboard.');
+  }
 });
 
 app.get("/health", async (req, res) => {
@@ -73,8 +84,8 @@ app.get("/health", async (req, res) => {
 
 app.get("/seed-admin", async (req, res) => {
   try {
-    await initAutoSeed();
-    res.json({ success: true, message: "Admin account checked/created" });
+    const result = await initAutoSeed();
+    res.json({ success: true, message: "Admin account checked/created", result });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
