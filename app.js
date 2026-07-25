@@ -13,6 +13,17 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
+const isDbConfigured = Boolean(
+  process.env.DB_HOST &&
+  process.env.DB_HOST !== "your-db-host" &&
+  process.env.DB_USER &&
+  process.env.DB_USER !== "your-db-user" &&
+  process.env.DB_PASS &&
+  process.env.DB_PASS !== "your-db-password" &&
+  process.env.DB_NAME &&
+  process.env.DB_NAME !== "your-db-name"
+);
 
 // Middleware
 app.set("trust proxy", 1);
@@ -31,7 +42,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: process.env.NODE_ENV === "production",
+      secure: isProduction,
       httpOnly: true,
       sameSite: "lax",
     },
@@ -49,10 +60,14 @@ app.get("/dashboard", isAuth, (req, res) => {
 
 app.get("/health", async (req, res) => {
   try {
+    if (!isDbConfigured) {
+      return res.status(503).json({ status: "degraded", db: false, message: "Database environment belum terisi dengan benar." });
+    }
+
     const [rows] = await db.query("SELECT 1 AS ok");
-    res.json({ status: "ok", db: rows[0].ok === 1 });
+    return res.json({ status: "ok", db: rows[0].ok === 1 });
   } catch (err) {
-    res.status(500).json({ status: "error", message: err.message });
+    return res.status(500).json({ status: "error", message: err.message });
   }
 });
 
@@ -80,6 +95,11 @@ app.get("/about", (req, res) => {
 // fungsi seed untuk membuat user admin default jika belum ada
 async function initAutoSeed() {
   try {
+    if (!isDbConfigured) {
+      console.warn("⚠️ Database environment belum siap. Melewati auto-seed.");
+      return { created: false, skipped: true };
+    }
+
     await db.query(`
       CREATE TABLE IF NOT EXISTS users (
         id INT AUTO_INCREMENT PRIMARY KEY,
